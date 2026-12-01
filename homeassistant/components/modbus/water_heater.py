@@ -4,7 +4,6 @@ import struct
 from typing import Any, override
 
 from homeassistant.components.water_heater import (
-    ATTR_OPERATION_MODE,
     STATE_ECO,
     STATE_ELECTRIC,
     STATE_GAS,
@@ -13,9 +12,9 @@ from homeassistant.components.water_heater import (
     STATE_PERFORMANCE,
     WaterHeaterEntity,
     WaterHeaterEntityFeature,
+    WaterHeaterServiceArgument,
 )
 from homeassistant.const import (
-    ATTR_TEMPERATURE,
     CONF_ADDRESS,
     CONF_NAME,
     CONF_TEMPERATURE_UNIT,
@@ -204,7 +203,9 @@ class ModbusWaterHeater(ModbusStructEntity, WaterHeaterEntity):
     @override
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set new target temperature."""
-        temperature = self._snap_to_displayed_limit(float(kwargs[ATTR_TEMPERATURE]))
+        temperature = self._snap_to_displayed_limit(
+            float(kwargs[WaterHeaterServiceArgument.TEMPERATURE])
+        )
         if not self.min_temp <= temperature <= self.max_temp:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
@@ -215,7 +216,9 @@ class ModbusWaterHeater(ModbusStructEntity, WaterHeaterEntity):
                     "max_temp": str(self.max_temp),
                 },
             )
-        if (operation_mode := kwargs.get(ATTR_OPERATION_MODE)) is not None:
+        if (
+            operation_mode := kwargs.get(WaterHeaterServiceArgument.OPERATION_MODE)
+        ) is not None:
             await self.async_handle_set_operation_mode(operation_mode)
         target_temperature = (
             temperature - self._target_temp_offset
